@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../endpoint/ProductionCalendarDay.Get/Handler/Handler.csproj" />
+    <ProjectReference Include="../../endpoint/ProductionCalendarDays.Get/Handler/Handler.csproj" />
     <ProjectReference Include="../../endpoint/ProductionCalendar.Initialize/Handler/Handler.csproj" />
     <ProjectReference Include="../../service/ProductionCalendar/Api/Api.csproj" />
     <ProjectReference Include="../../service/Storage/Api/Api.csproj" />

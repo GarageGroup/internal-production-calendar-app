@@ -212,6 +212,8 @@ Bicep CLI 0.43.8: main/apim compile успешны. Git Bash: bash -n всех �
 | Метод | URL gateway относительно его адреса | URL Function |
 | --- | --- | --- |
 | GET | /production-calendar-test/{country}/{date} | /api/production-calendar/{country}/{date} |
+| GET | /production-calendar-test/{country}/{dateFrom}/{dateTo} | /api/production-calendar/{country}/{dateFrom}/{dateTo} |
+| GET | /production-calendar-test/swagger.json | /api/production-calendar/swagger.json |
 | POST | /production-calendar-test/initialize | /api/production-calendar/initialize |
 
 Для Prod заменить test на prod. Тело и ответы соответствуют SPECIFICATION.md, без дополнительной JSON-обёртки. APIM не подменяет ответы 400/404/500 бизнес-эндпоинтов. Policy задаёт forward-request timeout=240 секунд для последовательной записи года, без автоматического retry POST; таймаут не гарантирует остановку уже начатой записи.

@@ -201,3 +201,12 @@
 
 
 Уточнение Prod 2026-10-19: APIM подтверждён в другой subscription того же tenant, GitHub variables Prod теперь 11 с APIM_SUBSCRIPTION_ID. Cross-subscription поддержка реализована в Bicep/install/deploy/import scripts, admin shell обновлён. Bicep/Bash/actionlint успешны; права и deployment не выполнялись, код ожидает ревью/коммита.
+
+## Этап 10. Дни за период и OpenAPI в API — 2026-12-06
+
+- [x] Storage: supplier и range-запрос дней периода по partition года с чтением страниц продолжения.
+- [x] Endpoint ProductionCalendarDays.Get: валидация страны, порядка дат и длины периода, маппинг дней.
+- [x] AzureFunc: composition root, HTTP-функция GET {country}/{dateFrom}/{dateTo}, transport DTO.
+- [x] OpenAPI 1.1.0: операции get-production-calendar-days и get-production-calendar-swagger, схема CalendarDays; второй маршрут спецификации production-calendar/swagger.json.
+- [x] Release build, linux-x64 publish, проверка спецификации; актуализировать MD.
+- [ ] После ревью выпустить release, развернуть Test с update_swagger=true и проверить вручную: период внутри года, период через границу годов, год без данных (пустой список), 400 на неверные даты/порядок/длину, GET /swagger.json через APIM.

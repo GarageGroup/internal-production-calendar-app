@@ -145,8 +145,8 @@ jobs:
       - name: Ping health endpoint
         uses: GarageGroup/platform-ping-app@v0.1.0
         with:
-          health_check_url: ${{ steps.health.outputs.url }}
-          headers: x-functions-key:${{ steps.health.outputs.key }}
+          # This version of the action has no input for headers, so the key goes in the URL, as in the other services
+          health_check_url: ${{ steps.health.outputs.url }}?code=${{ steps.health.outputs.key }}
           contains: ${{ needs.deploy-application.outputs.version }}
           is_end_of_line_match: true
           retry_delay_in_seconds: 15

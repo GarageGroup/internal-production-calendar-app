@@ -221,3 +221,9 @@
 - [ ] После ревью выпустить release, развернуть Test с configure-apim и update_swagger=true; проверить GET /swagger/production-calendar/swagger.json, GET /health/production-calendar и отсутствие GET /swagger.json в API календаря. Затем Prod.
 
 Пункт этапа 10 о проверке GET /swagger.json через APIM заменён этим этапом.
+
+Исправление и дополнение этапа 11 от 2026-12-06: HealthCheck не регистрировалась в Azure из-за индексации функций worker — в AzureFunc.csproj добавлены параметры индексации host. deploy.yml: job health после выкладки (platform-ping-app, проверка версии в ответе), APIM настраивается только после успешного health check; input version необязателен и берётся из тега.
+
+- [x] Параметры индексации функций в AzureFunc.csproj; Release build/publish, workerIndexing=false.
+- [x] Job health и необязательная версия в deploy.yml; актуализировать MD.
+- [ ] После ревью выпустить release и проверить в Test: job health успешен, GET /health/production-calendar отвечает 200. Затем Prod.

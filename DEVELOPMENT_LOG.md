@@ -489,3 +489,34 @@ Read-only проверки: tenant целевой subscription совпадае�
 Статус: ожидает ревью, без коммита. Следующий шаг — ревью, затем release и проверка в Test по этапу 11.
 
 Одобрение 2026-12-06: на вопрос исполнителя о коммите и PR пользователь ответил «Да, открой PR». Изменения инкремента 11 коммитятся в ветку feature/swagger-api-publication и отправляются как pull request в main; слияние, release и deployment остаются за пользователем.
+
+## 2026-12-06 — исправление инкремента 11: регистрация HealthCheck в Azure
+
+Источник: проверка release v1.2.0 в Test по запросу пользователя. Спецификация в Swagger API, удаление GET /swagger.json из API календаря и методы дня и периода работают; GET /health/production-calendar отвечает 404. Прямой запрос GET /api/health к Function тоже 404, в списке функций Azure только четыре написанные вручную.
+
+Причина: пакет собирался с workerIndexing=true. Список функций для worker строит генератор Functions SDK по исходному коду, а HealthCheck создаёт другой генератор (атрибут HttpFunction), поэтому в этот список она не попадает, хотя есть в functions.metadata. По той же причине в Azure не была зарегистрирована и timer-функция RefreshAzureTokens из атрибута RefreshableTokenCredential — с первого release.
+
+Изменение: в AzureFunc.csproj добавлены FunctionsEnableWorkerIndexing=false, FunctionsEnableExecutorSourceGen=false, FunctionsAutoRegisterGeneratedFunctionsExecutor=false — те же параметры, что в internal-timesheet-bot-app и internal-support-bot-app (решение исполнителя по образцу этих проектов). Следствие: после выкладки в Azure появятся шесть функций, включая timer RefreshAzureTokens раз в 30 минут.
+
+Проверки: Release build — 0 ошибок и предупреждений; в publish worker.config.json workerIndexing=false (в сборке v1.2.0 — true), в functions.metadata шесть функций. Не проверено: регистрация функций в Azure — требуется новый release. Ошибка инкремента 11: наличие HealthCheck проверялось только по functions.metadata локальной сборки.
+
+Статус: ожидает ревью, без коммита. Prod не выкладывался.
+
+Одобрение 2026-12-06: на вопрос исполнителя пользователь ответил «Да, открой PR». Исправление коммитится в ветку fix/health-check-registration и отправляется как pull request в main; слияние и release остаются за пользователем.
+
+## 2026-12-06 — дополнение инкремента 11: health check и версия в deploy
+
+Источник: пользователь спросил, нет ли проверки health check при деплое. Её не было — поставка v1.2.0 завершилась успешно при неработающем HealthCheck. На предложение добавить ответил «Да, добавь» и уточнил: «добавь по аналогии + сделай также, как в других сервисах. В шаге deploy номер версии не обязательный и берется из номера тега, если не указан».
+
+Изменения: в deploy.yml добавлен job health (GarageGroup/platform-ping-app@v0.1.0, как в internal-timesheet-service-app и internal-timesheet-bot-app) и шаг Resolve version, перенесённый из этих проектов без изменений логики; input version стал необязательным для workflow_dispatch и workflow_call; configure-apim зависит от health.
+
+Решения исполнителя (ожидают ревью):
+
+- Health check вызывается у Function напрямую с default host key в заголовке x-functions-key, как в боте, а не через APIM, как в Timesheet service: операция APIM создаётся позже, на шаге configure-apim, и при skip_apim её могло бы не быть. Ключ передаётся заголовком, а не в URL.
+- Порядок deploy-application → health → configure-apim → update-swagger: APIM не настраивается для неработающего приложения.
+- В отличие от бота, deploy не переключает checkout на тег релиза: scripts берутся из выбранной ветки, как и раньше в этом проекте.
+- Первый вариант — собственный скрипт check-health.sh — заменён общим action после уточнения пользователя и в репозиторий не попал.
+
+Проверки: YAML разбирается, граф jobs и условия проверены; логика версии проверена локально на origin/main (v1.2.0) и теге v1.1.0, регулярное выражение — на v1.2.0, v1.1.0-preview.1 и неверных значениях; секция Info в ответе HealthCheck подтверждена по пакету GarageGroup.Infra.HealthCheck.Handler 1.0.0. actionlint локально не установлен и не запускался. Не проверено: реальный запуск workflow — возможен только после слияния.
+
+Статус: коммит в ветку fix/health-check-registration (PR #3) по одобрению пользователя «Да, добавь».

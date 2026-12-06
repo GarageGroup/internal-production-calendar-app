@@ -25,7 +25,7 @@ Upload overwrite=false сохраняет неизменность сущест�
 Входы:
 
 - environment: Test или Prod.
-- version: существующая версия, например v1.0.0.
+- version: необязательная версия, например v1.0.0. Если не указана: при запуске от тега — сам тег, при запуске от ветки — последний тег релиза, достижимый из неё (см. раздел «Health check и версия»).
 - skip_deploy: пропустить Function App deployment.
 - skip_apim: пропустить настройку APIM.
 
@@ -43,3 +43,13 @@ actionlint 1.7.12 проверил пять workflows без ошибок. Bicep
 Аналог Timesheet: отдельный job после configure-apim импортирует OpenAPI из развёрнутой Function через .infra/scripts/update-swagger.sh. Input update_swagger (default true) добавлен в workflow_dispatch и workflow_call; publish-to-Test наследует default. При skip_apim либо ошибке configure-apim импорт пропускается; при skip_deploy работает с текущей Function. После первого release с GET /api/swagger/swagger.json можно отдельно обновлять API без повторного Function deployment. До такого release APIM-only импорт старого ZIP не сработает.
 
 Операции/схемы поддерживаются в Swagger/swagger.json приложения, не дублируются в Bicep. Bicep публикует новый Product среды, добавляет API и группу Developers; подписка требует одобрения администратора. Пользовательские subscription keys и сайт Developer Portal workflow не создаёт. Backend Function key не меняет способ авторизации клиентов. Новые variables/secrets не нужны. Проверки build/publish/OpenAPI/Bicep/Bash/actionlint записаны в DEVELOPMENT_LOG.md; Azure deployment не выполнялся.
+
+## Health check и версия — 2026-12-06
+
+По запросу пользователя deploy.yml приведён к схеме остальных сервисов (internal-timesheet-service-app, internal-timesheet-bot-app).
+
+Версия. Input version необязателен. Шаг Resolve version job deploy-application берёт его значение, а если оно пустое — имя выбранного тега либо последний тег вида v* из истории выбранной ветки (`git describe`); если после этого тега в ветке есть коммиты, выводится notice, что они не выкладываются. Версия должна иметь вид vX.Y.Z с необязательным суффиксом. Checkout загружает всю историю с тегами. publish.yml по-прежнему передаёт тег релиза явно.
+
+Health check. Job health выполняется после успешного deploy-application: берёт адрес Function и default host key и вызывает GET /api/health общим action GarageGroup/platform-ping-app@v0.1.0 — до 30 попыток с интервалом 15 секунд. Ответ должен содержать номер выкладываемой версии в конце строки (секция Info ответа берётся из appsettings.json релиза), поэтому ответ предыдущей версии проверку не проходит. Функция вызывается напрямую, а не через APIM: проверка работает и при skip_apim.
+
+Порядок jobs: deploy-application → health → configure-apim → update-swagger. При неуспешном health check APIM не настраивается и запуск завершается ошибкой. При skip_deploy=true deploy-application и health пропускаются, configure-apim выполняется как раньше.

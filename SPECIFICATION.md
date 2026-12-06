@@ -169,8 +169,17 @@ HTTP API реализован: transport DTO отделены от endpoint DTO,
 
 HTTP: `GET /api/production-calendar/{country}/{dateFrom}/{dateTo}` → 200; 400 Invalid (формат дат, страна, порядок дат, длина периода); 500 Unknown. Три сегмента пути выбраны, чтобы маршрут не пересекался с `{country}/{date}` и `initialize` (решение исполнителя).
 
-### OpenAPI в API gateway — 2026-12-06
+### OpenAPI и health check в общих API gateway — 2026-12-06
 
-По запросу пользователя спецификация дополнительно публикуется как операция бизнес-API: `GET /api/production-calendar/swagger.json`, в APIM — `GET /swagger.json` с тем же subscription key, что и остальные методы. Это заменяет прежнее решение от 2026-10-19 «endpoint документации не добавляется в бизнес-API gateway»: потребители читают контракт по адресу API и не дублируют его у себя. Прежний `GET /api/swagger/swagger.json` сохранён без изменений — его использует update-swagger при импорте. Оба маршрута отдают один встроенный Swagger/swagger.json; версия спецификации 1.1.0.
+По запросу пользователя спецификация и health check публикуются так же, как у остальных сервисов общего APIM: не операциями бизнес-API, а в общих API «Swagger API» и «Health Check API».
 
-APIM после импорта: GET /{country}/{date}, GET /{country}/{dateFrom}/{dateTo}, GET /swagger.json, POST /initialize.
+| Назначение | URL gateway | URL Function | Подписка APIM |
+| --- | --- | --- | --- |
+| Спецификация OpenAPI | GET /swagger/production-calendar/swagger.json | GET /api/swagger/swagger.json | на swagger-api |
+| Health check | GET /health/production-calendar | GET /api/health | на health-check-api |
+
+Это заменяет решение инкремента 10 «спецификация — операция /swagger.json самого API»: маршрут `production-calendar/swagger.json` и операция get-production-calendar-swagger удалены, версия спецификации 1.2.0. Причина — единообразие с другими сервисами и чистый контракт: спецификация больше не описывает саму себя как бизнес-метод.
+
+Health check отвечает 200, когда приложение работает и может прочитать таблицу календаря (запрос не более одной записи), иначе — ошибкой. Данные календаря он не возвращает.
+
+APIM после импорта, API production-calendar-<env>: GET /{country}/{date}, GET /{country}/{dateFrom}/{dateTo}, POST /initialize.

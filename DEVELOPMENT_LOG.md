@@ -465,3 +465,27 @@ Read-only проверки: tenant целевой subscription совпадае�
 Статус: ожидает ревью, без коммита. Следующий шаг — ревью, затем release и ручная проверка в Test по этапу 10 плана.
 
 Одобрение 2026-12-06: на вопрос исполнителя о коммите, push и PR пользователь ответил «Да, открой PR». Изменения инкремента 10 коммитятся в ветку feature/days-period-and-swagger и отправляются как pull request в main; слияние, release и deployment остаются за пользователем. Ревью кода выполняется в PR.
+
+## 2026-12-06 — инкремент 11: OpenAPI и health check в общих API APIM
+
+Источник: запрос пользователя. Увидев в Developer Portal операцию «Get OpenAPI specification» среди методов календаря, пользователь спросил, так ли должно быть; после сравнения с остальными сервисами общего APIM ответил «Да, приведи» на предложение привести календарь к общей схеме и дополнительно попросил: «и health check добавь и выведи в свое API».
+
+Изменения: удалена функция GetProductionCalendarApiSwagger (маршрут production-calendar/swagger.json) и операция get-production-calendar-swagger, спецификация 1.2.0; StorageApi реализует IPingSupplier (Api.Ping.cs); добавлена функция HealthCheck (App.Health.Check.cs); в Storage Contract добавлен пакет GarageGroup.Infra.HealthCheck.Api.Contract.Ping 1.0.0, в AzureFunc — GarageGroup.Infra.HealthCheck.Handler 1.0.0 (те же версии, что в internal-timesheet-bot-app); Bicep APIM добавляет операции в swagger-api и health-check-api. Scripts и workflows не менялись.
+
+Основание: в общем APIM Test у пяти сервисов спецификация опубликована в «Swagger API» (/swagger/<service>/swagger.json), health check — в «Health Check API» (/health/<service>); операция спецификации внутри собственного API была только у календаря.
+
+Решения исполнителя (ожидают ревью):
+
+- Адреса /swagger/production-calendar/swagger.json и /health/production-calendar; operation ID production-calendar-<env>-swagger и production-calendar-<env>-health.
+- Операции общих API описаны в Bicep календаря, общие API берутся как existing: шаблон не создаёт и не меняет их.
+- Backend общих операций — Function с тем же Function key из Named Value; у остальных сервисов там сертификат, потому что они App Service.
+- Health check проверяет только таблицу календаря запросом не более одной записи; уровень авторизации функции — Function, как у остальных маршрутов. Уточнение пользователя в ходе работы: health check должен проверять связанные ресурсы и быть в стиле Timesheet — реализация уже соответствовала, метод composition root переименован в UseHealthCheck, как там.
+- Версия спецификации 1.2.0: операция удалена из контракта.
+
+Изменено решение инкремента 10 «спецификация публикуется операцией /swagger.json самого API» и возвращено решение от 2026-10-19 «endpoint документации не добавляется в бизнес-API gateway»; самостоятельное решение от 2026-10-19 «импортировать напрямую из Function вместо общего Swagger API» остаётся для импорта операций, а публикация потребителям теперь идёт через общий Swagger API.
+
+Проверки: dotnet build Release — 0 ошибок, 0 предупреждений; в functions.metadata пять HTTP-функций, включая HealthCheck (health) и одну GetProductionCalendarSwagger; az bicep build успешен; what-if для Test (без изменений в Azure) — четыре новых ресурса в общих API. Тесты не писались (правило проекта). Не проверено: реальный ответ /api/health и запрос ping к таблице — требуется развёрнутый release. Deployment, commit и push не выполнялись.
+
+Статус: ожидает ревью, без коммита. Следующий шаг — ревью, затем release и проверка в Test по этапу 11.
+
+Одобрение 2026-12-06: на вопрос исполнителя о коммите и PR пользователь ответил «Да, открой PR». Изменения инкремента 11 коммитятся в ветку feature/swagger-api-publication и отправляются как pull request в main; слияние, release и deployment остаются за пользователем.

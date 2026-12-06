@@ -210,3 +210,14 @@
 - [x] OpenAPI 1.1.0: операции get-production-calendar-days и get-production-calendar-swagger, схема CalendarDays; второй маршрут спецификации production-calendar/swagger.json.
 - [x] Release build, linux-x64 publish, проверка спецификации; актуализировать MD.
 - [ ] После ревью выпустить release, развернуть Test с update_swagger=true и проверить вручную: период внутри года, период через границу годов, год без данных (пустой список), 400 на неверные даты/порядок/длину, GET /swagger.json через APIM.
+
+## Этап 11. OpenAPI и health check в общих API APIM — 2026-12-06
+
+- [x] Удалить маршрут production-calendar/swagger.json и операцию get-production-calendar-swagger; OpenAPI 1.2.0.
+- [x] Storage: IPingSupplier — чтение не более одной записи таблицы.
+- [x] AzureFunc: функция HealthCheck (GET health, Function key) через GarageGroup.Infra.HealthCheck.Handler.
+- [x] Bicep: операции в существующих swagger-api и health-check-api с policy на Function и Function key.
+- [x] Release build, Bicep compile, what-if для Test; актуализировать MD.
+- [ ] После ревью выпустить release, развернуть Test с configure-apim и update_swagger=true; проверить GET /swagger/production-calendar/swagger.json, GET /health/production-calendar и отсутствие GET /swagger.json в API календаря. Затем Prod.
+
+Пункт этапа 10 о проверке GET /swagger.json через APIM заменён этим этапом.

@@ -31,6 +31,7 @@
   <ItemGroup>
     <PackageReference Include="GarageGroup.Infra.Azure.Handler" Version="1.0.2" />
     <PackageReference Include="GarageGroup.Infra.Azure.Hosting" Version="1.2.1" />
+    <PackageReference Include="GarageGroup.Infra.HealthCheck.Handler" Version="1.0.0" />
     <PackageReference Include="GarageGroup.Infra.Http.Api" Version="1.1.0" />
     <PackageReference Include="GarageGroup.Infra.Http.Configurator" Version="1.0.0" />
     <PackageReference Include="GarageGroup.Infra.Http.Polly" Version="2.1.0" />

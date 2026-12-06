@@ -9,8 +9,8 @@ on:
         default: Test
         options: [Test, Prod]
       version:
-        description: Existing artifact version, for example v1.2.3
-        required: true
+        description: Release tag, for example v1.2.3. Empty means the latest release tag of the selected branch or the selected tag itself
+        required: false
         type: string
       skip_deploy:
         description: Skip Function App deployment
@@ -30,7 +30,7 @@ on:
         required: true
         type: string
       version:
-        required: true
+        required: false
         type: string
       skip_deploy:
         type: boolean
@@ -55,12 +55,38 @@ jobs:
     if: ${{ !inputs.skip_deploy }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          # The whole history with tags is needed to find the latest release tag of the selected branch
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Resolve version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ -z "$VERSION" ]]; then
+            if [[ "$REF_TYPE" == 'tag' ]]; then
+              VERSION="$REF_NAME"
+            else
+              VERSION="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD)" || { echo "No release tag is reachable from '$REF_NAME'" >&2; exit 1; }
+              if [[ "$(git rev-parse "$VERSION^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+                echo "::notice::'$REF_NAME' has commits after $VERSION. They are not released and will not be deployed."
+              fi
+            fi
+          fi
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Unexpected version: $VERSION" >&2; exit 1; }
+          echo "Deploying $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Download existing artifact
         id: artifact
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
           ARTIFACT_NAME: ${{ vars.AZURE_ARTIFACT_NAME }}
           ARTIFACT_CONTAINER: ${{ vars.AZURE_ARTIFACT_CONTAINER_NAME }}
           ARTIFACT_ACCOUNT: ${{ vars.AZURE_ARTIFACT_ACCOUNT_NAME }}
@@ -88,9 +114,50 @@ jobs:
       - name: Azure Logout
         if: ${{ always() }}
         run: az logout
-  configure-apim:
-    if: ${{ always() && !cancelled() && !inputs.skip_apim && (needs.deploy-application.result == 'success' || needs.deploy-application.result == 'skipped') }}
+  health:
     needs: deploy-application
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ vars.DEPLOY_TENANT_ID }}
+          subscription-id: ${{ vars.DEPLOY_SUBSCRIPTION_ID }}
+      - name: Resolve health function address and key
+        id: health
+        env:
+          AZURE_RESOURCE_GROUP_NAME: rg-${{ vars.AZURE_NAME_ROOT }}-${{ vars.AZURE_NAME_POSTFIX }}
+          AZURE_FUNCTION_NAME: func-${{ vars.AZURE_NAME_ROOT }}-${{ vars.AZURE_NAME_POSTFIX }}
+        run: |
+          host_name="$(az functionapp show --resource-group "$AZURE_RESOURCE_GROUP_NAME" --name "$AZURE_FUNCTION_NAME" \
+            --query 'properties.defaultHostName || defaultHostName' -o tsv --only-show-errors)"
+          [[ -n "$host_name" ]] || { echo 'Function hostname is unavailable' >&2; exit 1; }
+          key="$(az functionapp keys list --resource-group "$AZURE_RESOURCE_GROUP_NAME" --name "$AZURE_FUNCTION_NAME" \
+            --query functionKeys.default -o tsv --only-show-errors)"
+          [[ -n "$key" ]] || { echo 'Function default host key is unavailable' >&2; exit 1; }
+          echo "::add-mask::$key"
+          echo "url=https://$host_name/api/health" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      # The function is called directly, not through APIM: the check works when the APIM configuration is skipped.
+      # The answer must name the deployed version, so an answer of the previous release does not pass
+      - name: Ping health endpoint
+        uses: GarageGroup/platform-ping-app@v0.1.0
+        with:
+          health_check_url: ${{ steps.health.outputs.url }}
+          headers: x-functions-key:${{ steps.health.outputs.key }}
+          contains: ${{ needs.deploy-application.outputs.version }}
+          is_end_of_line_match: true
+          retry_delay_in_seconds: 15
+          max_attempts: 30
+      - name: Azure Logout
+        if: ${{ always() }}
+        run: az logout
+  configure-apim:
+    # APIM is configured after a healthy deployment, or without a deployment when it is skipped
+    if: ${{ always() && !cancelled() && !inputs.skip_apim && (needs.health.result == 'success' || needs.deploy-application.result == 'skipped') }}
+    needs: [deploy-application, health]
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:

@@ -443,3 +443,25 @@ Read-only проверки: tenant целевой subscription совпадае�
 Проверки: APIM существует, tenant совпадает, Storage name свободен на момент проверки; Bicep compile, actionlint всех workflows и bash -n scripts/admin shell успешны. Azure deployments, выдача ролей, CI/CD и commit/push не запускались; выполнены только разрешённые записи GitHub Environment/variables и read-only Azure проверки. Документы/координационный контекст обновлены. После ревью/коммита/push и выполнения admin script пользователем — install Prod и deploy проверенной версии. Реальное cross-subscription deployment ещё не проверено.
 
 Одобрение 2026-10-19: пользователь сообщил «коммить». Поддержка отдельной subscription APIM и документация подготовки Prod одобрены; status/diff проверены, выполняется локальный коммит только файлов задачи. Ранее успешные Bicep/Bash/actionlint не повторялись после изменений только документации. Push, CI/CD, выдача прав и deployment не запускаются.
+
+## 2026-12-06 — инкремент 10: дни за период и OpenAPI в API
+
+Источник: запрос пользователя (владелец бота Timesheet) — добавить метод, возвращающий дни за период, и опубликовать Swagger методом в APIM, чтобы потребители не дублировали спецификацию в своём коде.
+
+Изменения: Storage supplier GetDaysAsync с range-запросом по partition года; endpoint ProductionCalendarDays.Get (Contract/Handler); функция GET production-calendar/{country}/{dateFrom}/{dateTo}; вторая функция спецификации GET production-calendar/swagger.json; Swagger/swagger.json 1.1.0 с двумя новыми операциями и схемой CalendarDays; проекты добавлены в slnx и AzureFunc.csproj. В Storage Contract добавлен пакет PrimeFuncPack.Core.FlatArray 1.5.1 (та же версия, что в Initialize Contract). Инфраструктура, scripts и workflows не менялись.
+
+Решения исполнителя (не согласованы с пользователем отдельно, ожидают ревью):
+
+- Маршрут из трёх сегментов пути {country}/{dateFrom}/{dateTo} вместо query-параметров — не пересекается с существующими маршрутами и не зависит от приоритета литералов в маршрутизации Functions.
+- Максимум 366 дней в периоде; отсутствующие дни пропускаются, пустой список вместо 404.
+- Спецификация публикуется операцией /swagger.json самого API (тот же subscription key), а не отдельным Swagger API общего APIM; прежний маршрут swagger/swagger.json сохранён, чтобы update-swagger работал и с новым, и со старым release.
+- Цикл по годам и страницам продолжения — обычный async-код внутри стадии pipeline; накопление в List с отдачей FlatArray. Обычные массивы не используются.
+- Операция initialize остаётся в спецификации: ограничение доступных операций — задача потребителя (бот ограничивает их своим списком разрешённых операций).
+
+Изменено прежнее решение от 2026-10-19 «endpoint документации не добавляется в бизнес-API gateway» — по прямому запросу пользователя.
+
+Проверки: dotnet build решения — 0 ошибок, 0 предупреждений; dotnet publish Release linux-x64 --self-contained false успешен; jq-проверка спецификации из update-swagger.sh проходит, в спецификации четыре операции. Тесты не писались (правило проекта). Не проверено: реальные запросы к Azure Table и маршрутизация в развёрнутой Function — прямой запрос к таблице Test вернул 403 (у исполнителя нет data-plane роли), роль себе исполнитель не назначал. Azure deployment, CI/CD, commit и push не выполнялись.
+
+Статус: ожидает ревью, без коммита. Следующий шаг — ревью, затем release и ручная проверка в Test по этапу 10 плана.
+
+Одобрение 2026-12-06: на вопрос исполнителя о коммите, push и PR пользователь ответил «Да, открой PR». Изменения инкремента 10 коммитятся в ветку feature/days-period-and-swagger и отправляются как pull request в main; слияние, release и deployment остаются за пользователем. Ревью кода выполняется в PR.

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Production Calendar",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Country production calendars. WorkingDay and ShortenedDay are working days; Weekend and Holiday are non-working days."
   },
   "security": [{ "ApimSubscriptionKey": [] }],
@@ -28,6 +28,44 @@
           "401": { "description": "Missing or invalid APIM subscription key." },
           "404": { "description": "Calendar day not found.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "500": { "$ref": "#/components/responses/Failure" }
+        }
+      }
+    },
+    "/{country}/{dateFrom}/{dateTo}": {
+      "get": {
+        "operationId": "get-production-calendar-days",
+        "summary": "Get production calendar days of a period",
+        "description": "Reads the stored days from dateFrom to dateTo inclusive, ordered by date. The period must not exceed 366 days. A day absent from the storage is omitted and is not replaced with a computed weekday, so an empty list means that the calendar has no data for the period.",
+        "parameters": [
+          { "name": "country", "in": "path", "required": true, "description": "Two ASCII letters; normalized to uppercase.", "schema": { "type": "string" }, "example": "RU" },
+          { "name": "dateFrom", "in": "path", "required": true, "description": "The first date of the period in yyyy-MM-dd format.", "schema": { "type": "string", "format": "date" }, "example": "2027-04-26" },
+          { "name": "dateTo", "in": "path", "required": true, "description": "The last date of the period in yyyy-MM-dd format; not earlier than dateFrom.", "schema": { "type": "string", "format": "date" }, "example": "2027-05-02" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored calendar days of the period.",
+            "content": { "application/json": {
+              "schema": { "$ref": "#/components/schemas/CalendarDays" },
+              "example": { "country": "RU", "dateFrom": "2027-04-30", "dateTo": "2027-05-01", "days": [
+                { "date": "2027-04-30", "country": "RU", "isWorkingDay": true, "dayType": "ShortenedDay", "comment": "Предпраздничный день" },
+                { "date": "2027-05-01", "country": "RU", "isWorkingDay": false, "dayType": "Holiday", "comment": "Праздник Весны и Труда" }
+              ] }
+            } }
+          },
+          "400": { "$ref": "#/components/responses/Invalid" },
+          "401": { "description": "Missing or invalid APIM subscription key." },
+          "500": { "$ref": "#/components/responses/Failure" }
+        }
+      }
+    },
+    "/swagger.json": {
+      "get": {
+        "operationId": "get-production-calendar-swagger",
+        "summary": "Get OpenAPI specification",
+        "description": "Returns this OpenAPI 3.0 specification of the Production Calendar API.",
+        "responses": {
+          "200": { "description": "OpenAPI specification.", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "401": { "description": "Missing or invalid APIM subscription key." }
         }
       }
     },
@@ -67,6 +105,16 @@
           "isWorkingDay": { "type": "boolean", "description": "True for WorkingDay and ShortenedDay." },
           "dayType": { "$ref": "#/components/schemas/DayType" },
           "comment": { "type": "string", "nullable": true }
+        }
+      },
+      "CalendarDays": {
+        "type": "object",
+        "required": ["country", "dateFrom", "dateTo", "days"],
+        "properties": {
+          "country": { "type": "string", "example": "RU" },
+          "dateFrom": { "type": "string", "format": "date" },
+          "dateTo": { "type": "string", "format": "date" },
+          "days": { "type": "array", "description": "Stored days of the period ordered by date. Absent days are omitted.", "items": { "$ref": "#/components/schemas/CalendarDay" } }
         }
       },
       "InitializeDay": {

@@ -17,6 +17,13 @@ internal sealed partial class StorageApi : IStorageApi
 
     private const string DateFormat = "yyyy-MM-dd";
 
+    private const string NextPartitionKeyHeaderName = "x-ms-continuation-NextPartitionKey";
+
+    private const string NextRowKeyHeaderName = "x-ms-continuation-NextRowKey";
+
+    // A year has at most 366 days and a page has up to 1000 of them, so more pages mean a broken response
+    private const int MaxDaysPageCount = 10;
+
     private readonly IHttpApi httpApi;
 
     private readonly StorageOption option;

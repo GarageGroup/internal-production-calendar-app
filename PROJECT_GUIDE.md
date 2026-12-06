@@ -34,6 +34,9 @@ src/
     ProductionCalendarDay.Get/
       Contract/
       Handler/Handler/
+    ProductionCalendarDays.Get/
+      Contract/
+      Handler/Handler/
     ProductionCalendar.Initialize/
       Contract/
       Handler/Handler/
@@ -45,6 +48,7 @@ src/
     Storage/
       Contract/
         ProductionCalendarDay.Get/
+        ProductionCalendarDays.Get/
         ProductionCalendarDay.Set/
       Api/
         StorageApi/
@@ -119,3 +123,12 @@ APIM получает default host-level Function key через ARM listKeys в
 
 
 Продвижение Prod 2026-10-19: по уточнению пользователя APIM расположен в отдельной subscription того же tenant; добавлена optional APIM_SUBSCRIPTION_ID (пустая = subscription Function). install/deploy передают её prepare-apim/update-swagger; Function операции явно остаются в subscription Azure login. APIM Bicep получает functionSubscriptionId и строит корректную ссылку на существующую Function в другой subscription. Роли администратора выдаются на app-RG и APIM-RG в соответствующих подписках. GitHub Environment Prod и все 11 variables уже созданы/перечитаны по запросу, ресурсы/RBAC/deployments не создавались. Это заменяет прежнее ограничение одной subscription. Bicep/Bash/actionlint проверены; изменения ожидают ревью/коммита.
+
+## Период и OpenAPI в API — инкремент 10, 2026-12-06
+
+Добавлены два проекта endpoint ProductionCalendarDays.Get (всего двенадцать проектов) и два HTTP-маршрута:
+
+- GET /api/production-calendar/{country}/{dateFrom}/{dateTo} — сохранённые дни периода включительно, до 366 дней. Ответ 200: country, dateFrom, dateTo, days (элементы как у получения дня). Отсутствующие дни пропускаются; ошибки 400/500.
+- GET /api/production-calendar/swagger.json — та же спецификация OpenAPI, что и /api/swagger/swagger.json, но внутри маршрута API: после импорта APIM публикует её потребителям как GET /swagger.json.
+
+Release build и linux-x64 publish успешны (0 ошибок и предупреждений), Swagger/swagger.json проходит проверку update-swagger. Запросы к Azure Table не выполнялись: у исполнителя нет data-plane роли на Storage; поведение метода периода проверяется после развёртывания Test. Изменения ожидают ревью без коммита.

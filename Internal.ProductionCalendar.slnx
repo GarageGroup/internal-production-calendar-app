@@ -16,6 +16,10 @@
     <Project Path="src/endpoint/ProductionCalendarDay.Get/Contract/Contract.csproj" />
     <Project Path="src/endpoint/ProductionCalendarDay.Get/Handler/Handler.csproj" />
   </Folder>
+  <Folder Name="/endpoint/ProductionCalendarDays.Get/">
+    <Project Path="src/endpoint/ProductionCalendarDays.Get/Contract/Contract.csproj" />
+    <Project Path="src/endpoint/ProductionCalendarDays.Get/Handler/Handler.csproj" />
+  </Folder>
   <Folder Name="/endpoint/ProductionCalendar.Initialize/">
     <Project Path="src/endpoint/ProductionCalendar.Initialize/Contract/Contract.csproj" />
     <Project Path="src/endpoint/ProductionCalendar.Initialize/Handler/Handler.csproj" />

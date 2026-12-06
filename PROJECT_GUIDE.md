@@ -129,6 +129,15 @@ APIM получает default host-level Function key через ARM listKeys в
 Добавлены два проекта endpoint ProductionCalendarDays.Get (всего двенадцать проектов) и два HTTP-маршрута:
 
 - GET /api/production-calendar/{country}/{dateFrom}/{dateTo} — сохранённые дни периода включительно, до 366 дней. Ответ 200: country, dateFrom, dateTo, days (элементы как у получения дня). Отсутствующие дни пропускаются; ошибки 400/500.
-- GET /api/production-calendar/swagger.json — та же спецификация OpenAPI, что и /api/swagger/swagger.json, но внутри маршрута API: после импорта APIM публикует её потребителям как GET /swagger.json.
+- GET /api/production-calendar/swagger.json — удалён в инкременте 11, см. ниже.
 
 Release build и linux-x64 publish успешны (0 ошибок и предупреждений), Swagger/swagger.json проходит проверку update-swagger. Запросы к Azure Table не выполнялись: у исполнителя нет data-plane роли на Storage; поведение метода периода проверяется после развёртывания Test. Изменения ожидают ревью без коммита.
+
+## OpenAPI и health check в общих API — инкремент 11, 2026-12-06
+
+Спецификация и health check публикуются в общих API APIM, как у остальных сервисов:
+
+- GET /api/swagger/swagger.json — единственный маршрут спецификации; в APIM — GET /swagger/production-calendar/swagger.json (API swagger-api). Операция get-production-calendar-swagger и маршрут production-calendar/swagger.json удалены, спецификация 1.2.0.
+- GET /api/health — новый health check (функция HealthCheck): приложение и чтение таблицы календаря; в APIM — GET /health/production-calendar (API health-check-api).
+
+Операции в общих API создаёт `.infra/apim/main.bicep` при configure-apim. Release build успешен, Bicep компилируется, what-if для Test показывает четыре новых ресурса в общих API. Изменения ожидают ревью без коммита.

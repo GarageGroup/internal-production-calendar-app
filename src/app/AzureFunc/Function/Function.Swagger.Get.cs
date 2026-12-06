@@ -10,23 +10,12 @@ namespace GarageGroup.Internal.ProductionCalendar;
 
 partial class Function
 {
-    // The deployment reads the specification by this route to import the operations into APIM
+    // The deployment reads the specification by this route to import the operations into APIM,
+    // and the shared Swagger API of APIM publishes it to the API consumers
     [Function("GetProductionCalendarSwagger")]
-    public static Task<HttpResponseData> GetProductionCalendarSwaggerAsync(
+    public static async Task<HttpResponseData> GetProductionCalendarSwaggerAsync(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "swagger/swagger.json")] HttpRequestData request,
         CancellationToken cancellationToken)
-        =>
-        WriteSwaggerAsync(request, cancellationToken);
-
-    // The same specification inside the API route, so that APIM publishes it to the API consumers as an operation
-    [Function("GetProductionCalendarApiSwagger")]
-    public static Task<HttpResponseData> GetProductionCalendarApiSwaggerAsync(
-        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "production-calendar/swagger.json")] HttpRequestData request,
-        CancellationToken cancellationToken)
-        =>
-        WriteSwaggerAsync(request, cancellationToken);
-
-    private static async Task<HttpResponseData> WriteSwaggerAsync(HttpRequestData request, CancellationToken cancellationToken)
     {
         using var stream = typeof(Function).Assembly.GetManifestResourceStream("ProductionCalendar.OpenApi.json");
         if (stream is null)

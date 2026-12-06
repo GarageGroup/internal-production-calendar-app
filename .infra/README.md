@@ -213,7 +213,6 @@ Bicep CLI 0.43.8: main/apim compile успешны. Git Bash: bash -n всех �
 | --- | --- | --- |
 | GET | /production-calendar-test/{country}/{date} | /api/production-calendar/{country}/{date} |
 | GET | /production-calendar-test/{country}/{dateFrom}/{dateTo} | /api/production-calendar/{country}/{dateFrom}/{dateTo} |
-| GET | /production-calendar-test/swagger.json | /api/production-calendar/swagger.json |
 | POST | /production-calendar-test/initialize | /api/production-calendar/initialize |
 
 Для Prod заменить test на prod. Тело и ответы соответствуют SPECIFICATION.md, без дополнительной JSON-обёртки. APIM не подменяет ответы 400/404/500 бизнес-эндпоинтов. Policy задаёт forward-request timeout=240 секунд для последовательной записи года, без автоматического retry POST; таймаут не гарантирует остановку уже начатой записи.
@@ -256,3 +255,18 @@ update-swagger.sh берёт defaultHostName/host key через Azure CLI, ма
 
 
 Уточнение Prod 2026-10-19: APIM находится в другой subscription того же tenant. В Prod записана APIM_SUBSCRIPTION_ID и повторно проверены все 11 variables. install/configure-apim/update-swagger передают её явно; Function запросы остаются в subscription Azure login (DEPLOY_SUBSCRIPTION_ID). Bicep получает functionSubscriptionId и использует полный cross-subscription resource ID Function для hostname/listKeys. При пустой APIM_SUBSCRIPTION_ID поведение Test сохраняется. Admin script назначает app-RG роли в subscription приложения, APIM роль — в subscription APIM. Azure mutations не выполнялись; локальные Bicep/actionlint/Bash проверки успешны. Сначала закоммитить/отправить эти изменения, затем выполнять install/deploy Prod.
+
+## Swagger API и Health Check API — 2026-12-06
+
+Спецификация и health check календаря публикуются в общих API этого APIM, как у остальных сервисов, а не в API production-calendar-<env>.
+
+| Метод | URL gateway относительно его адреса | URL Function | API APIM, operation ID |
+| --- | --- | --- | --- |
+| GET | /swagger/production-calendar/swagger.json | /api/swagger/swagger.json | swagger-api, production-calendar-<env>-swagger |
+| GET | /health/production-calendar | /api/health | health-check-api, production-calendar-<env>-health |
+
+Операции и их policy создаёт `.infra/apim/main.bicep` на шаге configure-apim. Общие API должны уже существовать: шаблон ссылается на них как на existing и не меняет их настройки. Их ID задаются параметрами swaggerApiName и healthCheckApiName (по умолчанию swagger-api и health-check-api — так они названы в Test и Prod). Policy операции направляет запрос на адрес Function, подменяет путь и передаёт Function key из того же secret Named Value production-calendar-<env>-function-key; subscription key клиента в Function не уходит.
+
+Доступ потребителей — подписки APIM на общие API (scope /apis/swagger-api и /apis/health-check-api), например существующие TimesheetSwaggerSubscription и TimesheetHealthSubscription. Подписка на API или Product production-calendar-<env> эти адреса не открывает.
+
+Порядок перехода: выпустить release с этой доработкой и развернуть его с configure-apim и update_swagger=true. Импорт спецификации 1.2.0 убирает из API production-calendar-<env> операцию GET /swagger.json; потребителям, которые читали спецификацию по старому адресу, нужно перейти на новый. Дополнительных GitHub variables/secrets нет.

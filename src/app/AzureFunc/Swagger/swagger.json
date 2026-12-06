@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Production Calendar",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Country production calendars. WorkingDay and ShortenedDay are working days; Weekend and Holiday are non-working days."
   },
   "security": [{ "ApimSubscriptionKey": [] }],
@@ -55,17 +55,6 @@
           "400": { "$ref": "#/components/responses/Invalid" },
           "401": { "description": "Missing or invalid APIM subscription key." },
           "500": { "$ref": "#/components/responses/Failure" }
-        }
-      }
-    },
-    "/swagger.json": {
-      "get": {
-        "operationId": "get-production-calendar-swagger",
-        "summary": "Get OpenAPI specification",
-        "description": "Returns this OpenAPI 3.0 specification of the Production Calendar API.",
-        "responses": {
-          "200": { "description": "OpenAPI specification.", "content": { "application/json": { "schema": { "type": "object" } } } },
-          "401": { "description": "Missing or invalid APIM subscription key." }
         }
       }
     },

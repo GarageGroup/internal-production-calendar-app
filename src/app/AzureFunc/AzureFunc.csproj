@@ -11,6 +11,9 @@
     <AssemblyName>GarageGroup.Internal.ProductionCalendar.AzureFunc</AssemblyName>
     <OutputType>Exe</OutputType>
     <AzureFunctionsVersion>v4</AzureFunctionsVersion>
+    <FunctionsEnableWorkerIndexing>false</FunctionsEnableWorkerIndexing>
+    <FunctionsEnableExecutorSourceGen>false</FunctionsEnableExecutorSourceGen>
+    <FunctionsAutoRegisterGeneratedFunctionsExecutor>false</FunctionsAutoRegisterGeneratedFunctionsExecutor>
   </PropertyGroup>
 
   <ItemGroup>

@@ -489,3 +489,17 @@ Read-only проверки: tenant целевой subscription совпадае�
 Статус: ожидает ревью, без коммита. Следующий шаг — ревью, затем release и проверка в Test по этапу 11.
 
 Одобрение 2026-12-06: на вопрос исполнителя о коммите и PR пользователь ответил «Да, открой PR». Изменения инкремента 11 коммитятся в ветку feature/swagger-api-publication и отправляются как pull request в main; слияние, release и deployment остаются за пользователем.
+
+## 2026-12-06 — исправление инкремента 11: регистрация HealthCheck в Azure
+
+Источник: проверка release v1.2.0 в Test по запросу пользователя. Спецификация в Swagger API, удаление GET /swagger.json из API календаря и методы дня и периода работают; GET /health/production-calendar отвечает 404. Прямой запрос GET /api/health к Function тоже 404, в списке функций Azure только четыре написанные вручную.
+
+Причина: пакет собирался с workerIndexing=true. Список функций для worker строит генератор Functions SDK по исходному коду, а HealthCheck создаёт другой генератор (атрибут HttpFunction), поэтому в этот список она не попадает, хотя есть в functions.metadata. По той же причине в Azure не была зарегистрирована и timer-функция RefreshAzureTokens из атрибута RefreshableTokenCredential — с первого release.
+
+Изменение: в AzureFunc.csproj добавлены FunctionsEnableWorkerIndexing=false, FunctionsEnableExecutorSourceGen=false, FunctionsAutoRegisterGeneratedFunctionsExecutor=false — те же параметры, что в internal-timesheet-bot-app и internal-support-bot-app (решение исполнителя по образцу этих проектов). Следствие: после выкладки в Azure появятся шесть функций, включая timer RefreshAzureTokens раз в 30 минут.
+
+Проверки: Release build — 0 ошибок и предупреждений; в publish worker.config.json workerIndexing=false (в сборке v1.2.0 — true), в functions.metadata шесть функций. Не проверено: регистрация функций в Azure — требуется новый release. Ошибка инкремента 11: наличие HealthCheck проверялось только по functions.metadata локальной сборки.
+
+Статус: ожидает ревью, без коммита. Prod не выкладывался.
+
+Одобрение 2026-12-06: на вопрос исполнителя пользователь ответил «Да, открой PR». Исправление коммитится в ветку fix/health-check-registration и отправляется как pull request в main; слияние и release остаются за пользователем.
